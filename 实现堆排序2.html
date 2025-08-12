@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title >完全二叉树可视化 - 最大堆构建</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            height: 100vh;
+            background-image: url('./2515020_3191.jpg');
+            background-size: cover;  /* 背景图像填充整个页面 */
+            background-position: center;  /* 背景图片居中 */
+            background-repeat: no-repeat;  /* 不重复背景图片 */
+        }
+
+        .tree1 {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .level {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 40px;
+            position: relative;
+            width: 100%;
+        }
+
+        .node {
+            width: 50px;          
+            height: 50px;
+            border-radius: 50%;
+            background-color: #4CAF50;
+            color: white;
+            
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: absolute;
+            font-size: 30px;
+            font-weight: 700;                              /*调节字体宽度*/
+        }
+
+        .node:hover {
+            background-color: chocolate;
+            width: 80px;
+            height: 80px;
+
+        }
+
+        .node-number {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 12px;                /*调节标签大小*/
+            color: whitesmoke;
+        }
+
+        .input-container {
+            margin: 20px;
+        }
+
+        .input-container input {
+            padding: 10px;
+            font-size: 16px;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .px {
+            position: absolute;
+            bottom: 10vh;
+            left: 30vh;
+        }
+
+        .highlight {
+            animation: changeColor 2s infinite;  
+            background-color: orange; /* 高亮颜色 */
+            transform: scale(1.2);   
+            transition: transform 3s ease; /* 动画效果 */ 
+             
+        }
+
+        .swap-animation {
+            transition: transform 3s ease; /* 动画效果 */
+        }
+        .biaoqian{
+            color: whitesmoke;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1 class="biaoqian">完全二叉树可视化 - 最大堆构建</h1>
+
+    <div class="input-container">
+        <label class="biaoqian" for="nodes">请输入节点的数值（以空格分隔）:</label>
+        <input type="text" id="nodes" placeholder="例如：1 2 3 4 5 6 7">
+        <button onclick="generateTree()">生成二叉树</button>
+        <button onclick="startMaxHeapify()">构建最大堆</button>
+        <button onclick="re()">进行堆排序</button>
+        <button onclick="togglePause()">暂停/继续</button>
+    </div>
+
+    <div class="tree1">
+        <div id="tree"></div>
+
+    </div>
+
+    <div class="px" id="px"></div>
+
+
+    <script>
+        // 存储节点值和树容器
+        let values = [];
+        let treeNodes = [];
+        let treeNodes1 = [];
+        let maxHeapSteps = [];
+        let currentStep = 0;
+
+
+
+        // 生成二叉树
+        function generateTree() {
+            //在input中 存储用户输入的节点的数值
+            const input = document.getElementById('nodes').value;;
+            //对 input 中的字符经行处理，.split(' ')是将内容按照空格分割成一个数组，.map(里面是回调函数，trim()是将内容两端的空格敲除)
+            //.filter(根据筛选方法筛选元素，当前筛选方法是元素长度>0)
+            values = input.split(' ').map(val => val.trim()).filter(val => val.length > 0).map(val => Number(val));;
+            if (values.length === 0) {
+                alert('请输入有效的节点数值！');
+                return;
+            }
+
+            treeNodes = [...values];  //将values中所有元素复制到新数组中
+
+            //获取页面id是tree是元素，并将其清空
+            const treeContainer = document.getElementById('tree');
+            treeContainer.innerHTML = '';  // 清空树容器
+
+            const maxLevel = Math.ceil(Math.log2(values.length + 1)); // 计算树的最大层级
+            let currentIndex = 0;
+
+            for (let level = 0; level < maxLevel; level++) {
+                const levelContainer = document.createElement('div');
+                levelContainer.classList.add('level');
+
+                let nodesInLevel = Math.pow(2, level); // 每一层的节点数
+                let levelWidth = Math.pow(2, maxLevel - 1) * 100; // 计算最底层的总宽度
+
+                // 为当前层节点分配空间
+                const positionFactor = levelWidth / (nodesInLevel + 1); // 每个节点的间距
+
+                // 设置 levelContainer 的宽度，确保节点能均匀分布
+                levelContainer.style.width = `${levelWidth}px`;
+                levelContainer.style.position = 'relative'; // 使节点相对于该层容器绝对定位
+
+                for (let i = 0; i < nodesInLevel && currentIndex < values.length; i++) {
+                    const nodeValue = values[currentIndex++];
+                    const nodeElement = document.createElement('div');
+                    nodeElement.classList.add('node');
+                    nodeElement.textContent = nodeValue;
+
+                    const nodeNumber = document.createElement('div');
+                    nodeNumber.classList.add('node-number');
+                    nodeNumber.textContent = currentIndex ; // 节点编号
+                    nodeElement.appendChild(nodeNumber);
+
+                    // 计算当前节点的X和Y位置
+                    const nodeX = (i + 1) * positionFactor - 25; // -25 用来将节点居中
+                    const nodeY = level * 100;
+
+                    nodeElement.style.left = `${nodeX}px`;
+                    nodeElement.style.top = `${nodeY}px`;
+
+                    levelContainer.appendChild(nodeElement);
+                }
+                treeContainer.appendChild(levelContainer);
+            }
+            
+        }
+
+
+        // 堆化操作，调整节点i及其子树为最大堆
+        function startMaxHeapify() {
+            if (values.length === 0) {
+                alert('请先生成树！');
+                return;
+            }
+
+            // 重置步骤计数
+            currentStep = 0;
+            maxHeapSteps = [];
+
+            // 开始最大堆构建过程
+            buildMaxHeap(values);
+
+            // 每次交换后更新树的显示
+            showMaxHeapSteps();
+        }
+        function startMaxHeapify1() {
+            if (treeNodes.length === 0) {
+                alert('请先生成树！');
+                return;
+            }
+
+            // 重置步骤计数
+            currentStep = 0;
+            maxHeapSteps = [];
+
+            // 开始最大堆构建过程
+            buildMaxHeap(treeNodes);
+
+            // 每次交换后更新树的显示
+            showMaxHeapSteps();
+        }
+
+        // 构建最大堆
+        function buildMaxHeap(arr) {
+            const n = arr.length;
+
+            // 从最后一个非叶子节点开始，进行堆化,.floor向下取整
+            for (let i = Math.floor(n / 2) - 1; i >= 0; i--) {
+                heapify(arr, n, i);
+            }
+        }
+            
+        // 堆化操作，调整节点i及其子树为最大堆
+        let swappedNodes = []; // 用来记录交换的节点
+let highlightedNodes = [];  // 用来记录当前高亮的节点
+
+// 堆化操作，调整节点 i 及其子树为最大堆
+function heapify(arr, n, i) {
+    let largest = i;
+    const left = 2 * i + 1;
+    const right = 2 * i + 2;
+
+    if (left < n && arr[left] > arr[largest]) largest = left;
+    if (right < n && arr[right] > arr[largest]) largest = right;
+
+    if (largest !== i) {
+        // 交换并记录步骤
+        //动画交换
+        swapNodes(i, largest);
+        let temp = arr[i];
+        arr[i] = arr[largest];
+        arr[largest] = temp;
+
+        // 记录当前堆状态
+        maxHeapSteps.push([...arr]);
+
+        heapify(arr, n, largest);
+    }
+    treeNodes = [...arr];
+}
+
+// 更新树的显示
+function updateTree(arr, prevArr) {
+    const treeContainer = document.getElementById('tree');
+    treeContainer.innerHTML = ''; // 清空树容器
+
+
+
+    const maxLevel = Math.ceil(Math.log2(arr.length + 1));
+    let currentIndex = 0;
+
+    // 清空之前的高亮样式
+    highlightedNodes.forEach(node => {
+        node.style.transform = 'scale(1)';  // 恢复节点大小
+        node.style.backgroundColor = '';   // 恢复背景颜色
+    });
+    highlightedNodes = []; // 清空高亮节点记录
+
+
+    // 记录当前节点的 DOM 元素
+    const nodeElements = [];
+
+    for (let level = 0; level < maxLevel; level++) {
+        const levelContainer = document.createElement('div');
+        levelContainer.classList.add('level');
+
+        let nodesInLevel = Math.pow(2, level);
+        let levelWidth = Math.pow(2, maxLevel - 1) * 100;
+
+        const positionFactor = levelWidth / (nodesInLevel + 1);
+        levelContainer.style.width = `${levelWidth}px`;
+        levelContainer.style.position = 'relative';
+
+        for (let i = 0; i < nodesInLevel && currentIndex < arr.length; i++) {
+            const nodeValue = arr[currentIndex];
+            const nodeElement = document.createElement('div');
+            nodeElement.classList.add('node');
+            nodeElement.textContent = nodeValue;
+
+            const nodeNumber = document.createElement('div');
+            nodeNumber.classList.add('node-number');
+            nodeNumber.textContent = currentIndex + 1;
+            nodeElement.appendChild(nodeNumber);
+
+            const nodeX = (i + 1) * positionFactor - 25;
+            const nodeY = level * 100;
+
+            nodeElement.style.left = `${nodeX}px`;
+            nodeElement.style.top = `${nodeY}px`;
+
+            // 记录当前节点的 DOM 元素
+            nodeElements.push(nodeElement);
+
+
+            levelContainer.appendChild(nodeElement);
+            currentIndex++;
+        }
+        treeContainer.appendChild(levelContainer);
+    }
+
+    // 如果存在被交换的节点，执行交换动画
+    if (prevArr) {
+        for (let i = 0; i < arr.length; i++) {
+            if (arr[i] !== prevArr[i]) {
+                // 找到被交换的节点
+                const index1 = i;
+                const index2 = prevArr.indexOf(arr[i]);
+                if (index2 !== -1) {
+                    // 执行交换动画
+                    swapNodes(index1, index2);
+                }
+            }
+        }
+    }
+}
+
+// 更新显示堆步骤的函数
+let isPaused = false; // 新增控制暂停的变量
+
+function showMaxHeapSteps() {
+    if (currentStep < maxHeapSteps.length && !isPaused) {
+        // 传递上一个步骤的堆状态
+        const prevStep = currentStep > 0 ? maxHeapSteps[currentStep - 1] : null;
+
+        updateTree(maxHeapSteps[currentStep], prevStep); // 更新树
+        currentStep++;  // 增加步骤
+
+        setTimeout(showMaxHeapSteps,2000); // 每隔1秒更新一次
+    } 
+}
+
+function togglePause() {
+    isPaused = !isPaused; // 切换暂停/继续状态
+    if (!isPaused) {
+        showMaxHeapSteps(); // 如果从暂停中恢复，继续执行
+    }
+}
+
+
+
+        //排序
+        function displaySortedValues() {
+
+            const pxContainer = document.getElementById('px');
+            pxContainer.innerHTML = '';
+            pxContainer.classList.add('level');
+
+            treeNodes1.forEach((nodeValue, index) => {  // 这里只需要一个 forEach
+                //为每个元素创造一个div
+                const nodeElement = document.createElement('div');
+                //为当前元素设置样式
+                nodeElement.classList.add('node');
+                //文本内容是数组中的值
+                nodeElement.textContent = nodeValue;
+
+                //设置编号
+                const nodeNumber = document.createElement('div');
+                nodeNumber.classList.add('node-number');
+                nodeNumber.textContent = index + 1; // 为节点添加排序后的编号
+                nodeElement.appendChild(nodeNumber);
+
+                // 设置位置，使节点从右到左排列
+                const nodeX = (index + 1) * 70 - 25;
+                nodeElement.style.left = `${nodeX}px`;
+                nodeElement.style.top = '0px'; // 所有节点在同一水平线上
+
+                pxContainer.appendChild(nodeElement);
+            });
+
+        }
+
+
+        function re() {
+            // 先删除 treeNodes 数组中的第一个元素，并将其存储到 treeNodes1 中
+            const removedNode = treeNodes.shift(); // 删除第一个元素并返回该元素
+            treeNodes1.push(removedNode); // 将被删除的元素存储到 treeNodes1 中
+
+            // 获取页面id是tree的元素，并将其清空
+            const treeContainer = document.getElementById('tree');
+            treeContainer.innerHTML = '';  // 清空树容器
+
+            const maxLevel = Math.ceil(Math.log2(treeNodes.length + 1)); // 计算树的最大层级
+            let currentIndex = 0;
+
+            for (let level = 0; level < maxLevel; level++) {
+                const levelContainer = document.createElement('div');
+                levelContainer.classList.add('level');
+
+                let nodesInLevel = Math.pow(2, level); // 每一层的节点数
+                let levelWidth = Math.pow(2, maxLevel - 1) * 100; // 计算最底层的总宽度
+
+                // 为当前层节点分配空间
+                const positionFactor = levelWidth / (nodesInLevel + 1); // 每个节点的间距
+
+                // 设置 levelContainer 的宽度，确保节点能均匀分布
+                levelContainer.style.width = `${levelWidth}px`;
+                levelContainer.style.position = 'relative'; // 使节点相对于该层容器绝对定位
+
+                for (let i = 0; i < nodesInLevel && currentIndex < treeNodes.length; i++) {
+                    const nodeValue = treeNodes[currentIndex++];
+                    const nodeElement = document.createElement('div');
+                    nodeElement.classList.add('node');
+                    nodeElement.textContent = nodeValue;
+
+                    const nodeNumber = document.createElement('div');
+                    nodeNumber.classList.add('node-number');
+                    nodeNumber.textContent = currentIndex; // 节点编号
+                    nodeElement.appendChild(nodeNumber);
+
+                    // 计算当前节点的X和Y位置
+                    const nodeX = (i + 1) * positionFactor - 25; // -25 用来将节点居中
+                    const nodeY = level * 100;
+
+                    nodeElement.style.left = `${nodeX}px`;
+                    nodeElement.style.top = `${nodeY}px`;
+
+                    levelContainer.appendChild(nodeElement);
+                }
+                treeContainer.appendChild(levelContainer);
+            }
+
+            // 执行最大堆化操作
+            startMaxHeapify1();
+            // 显示堆排序结果
+            displaySortedValues();
+        }
+
+        // 交换节点并执行动画
+        function swapNodes(index1, index2) {
+            // 获取节点元素
+            const nodeElements = document.querySelectorAll('.node');
+            const nodeElement1 = nodeElements[index1];
+            const nodeElement2 = nodeElements[index2];
+
+            // 高亮节点
+            nodeElement1.classList.add('highlight');
+            nodeElement2.classList.add('highlight');
+
+            // 动画效果
+            nodeElement1.classList.add('swap-animation');
+            nodeElement2.classList.add('swap-animation');
+
+            // 交换值
+            setTimeout(() => {
+                // 交换数组中的值
+                // [values[index1], values[index2]] = [values[index2], values[index1]];
+
+                // 更新节点内容
+                // nodeElement1.textContent = values[index1];
+                // nodeElement2.textContent = values[index2];
+
+                // 移除高亮
+                nodeElement1.classList.remove('highlight');
+                nodeElement2.classList.remove('highlight');
+            }, 1000); // 500ms后执行交换
+        }
+
+    </script>
+
+</body>
+
+</html>
+
+
+
